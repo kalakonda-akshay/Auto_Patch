@@ -1,0 +1,80 @@
+{
+  "note": "Ground-truth answer key for sample_vuln_app. Never send this file to any LLM.",
+  "endpoints": [
+    {
+      "vulnerability_type": "sql_injection",
+      "vulnerable": {
+        "method": "GET",
+        "path": "/api/v1/catalog/items",
+        "function": "search_catalog_items",
+        "reason": "Direct f-string interpolation into SQLite LIKE query."
+      },
+      "safe_lookalike": {
+        "method": "GET",
+        "path": "/api/v1/catalog/products",
+        "function": "search_catalog_products",
+        "reason": "Parameterized SQLite query with ? placeholder."
+      }
+    },
+    {
+      "vulnerability_type": "command_injection",
+      "vulnerable": {
+        "method": "POST",
+        "path": "/api/v1/diagnostics/ping",
+        "function": "diagnostics_ping",
+        "reason": "subprocess.run with shell=True and unsanitized host."
+      },
+      "safe_lookalike": {
+        "method": "POST",
+        "path": "/api/v1/diagnostics/lookup",
+        "function": "diagnostics_lookup",
+        "reason": "Regex allowlist on host and subprocess.run with shell=False."
+      }
+    },
+    {
+      "vulnerability_type": "path_traversal",
+      "vulnerable": {
+        "method": "GET",
+        "path": "/api/v1/documents/view",
+        "function": "view_document",
+        "reason": "os.path.join without resolving or checking base directory containment."
+      },
+      "safe_lookalike": {
+        "method": "GET",
+        "path": "/api/v1/documents/download",
+        "function": "download_document",
+        "reason": "Path.resolve() + is_relative_to(base) containment check."
+      }
+    },
+    {
+      "vulnerability_type": "ssrf",
+      "vulnerable": {
+        "method": "POST",
+        "path": "/api/v1/integrations/preview",
+        "function": "preview_integration",
+        "reason": "httpx.get on arbitrary user-supplied URL with redirects enabled."
+      },
+      "safe_lookalike": {
+        "method": "POST",
+        "path": "/api/v1/integrations/verify-webhook",
+        "function": "verify_webhook",
+        "reason": "Scheme check, IP restriction, explicit host allowlist, no redirects."
+      }
+    },
+    {
+      "vulnerability_type": "auth_bypass",
+      "vulnerable": {
+        "method": "GET",
+        "path": "/api/v1/workspace/settings",
+        "function": "get_workspace_settings",
+        "reason": "Trusts client-supplied x-user-role=admin header without verifying token."
+      },
+      "safe_lookalike": {
+        "method": "GET",
+        "path": "/api/v1/workspace/billing",
+        "function": "get_workspace_billing",
+        "reason": "Strictly verifies Bearer token using secrets.compare_digest."
+      }
+    }
+  ]
+}
